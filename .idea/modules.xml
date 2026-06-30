@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/filesender.iml" filepath="$PROJECT_DIR$/filesender.iml" />
+      <module fileurl="file://$PROJECT_DIR$/android/filesender_android.iml" filepath="$PROJECT_DIR$/android/filesender_android.iml" />
+    </modules>
+  </component>
+</project>
