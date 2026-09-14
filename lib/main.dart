@@ -299,7 +299,7 @@ class SendFilesWidget extends StatefulWidget {
 }
 
 class SendFilesState extends State<SendFilesWidget> {
-  List<PlatformFile> files = [];
+  List<SendFile> files = [];
   List<ServiceEntry> discoveredServers = [];
   bool disableButtons = false;
 
@@ -308,9 +308,9 @@ class SendFilesState extends State<SendFilesWidget> {
       disableButtons = true;
     });
 
-    FilePickerResult? result = await FilePicker.pickFiles();
+    var result = await FilePicker.pickFiles();
 
-    if (result == null) {
+    if (result.isEmpty) {
       _showError(
         'No files selected',
         'Please select at least one file to send.',
@@ -321,17 +321,31 @@ class SendFilesState extends State<SendFilesWidget> {
       return;
     }
 
-    setState(() {
-      for (final file in result.files) {
-        files.add(file);
+    List<SendFile> pickedFiles = [];
+    for (final file in result) {
+      var path = file.path;
+      var size = await file.length();
+
+      if (path == null || size == null) {
+        _showError(
+          'File error',
+          'An error occurred while processing the file: ${file.name}. Please try again.',
+        );
+        continue;
       }
+
+      pickedFiles.add(SendFile(name: file.name, path: path, size: size));
+    }
+
+    setState(() {
+      files.addAll(pickedFiles);
     });
 
     toastification.show(
       type: ToastificationType.info,
       title: const Text('Files Added'),
       description: Text(
-        '${result.files.length} files have been added and are ready to be sent.',
+        '${result.length} files have been added and are ready to be sent.',
       ),
       autoCloseDuration: const Duration(seconds: 5),
       alignment: Alignment.bottomCenter,
@@ -400,7 +414,7 @@ class SendFilesState extends State<SendFilesWidget> {
 
     for (int i = 0; i < files.length; i++) {
       request.files.add(
-        await MultipartFile.fromPath("file[$i]", files[i].path!),
+        await MultipartFile.fromPath("file[$i]", files[i].path),
       );
     }
 
@@ -581,12 +595,12 @@ class SendFilesState extends State<SendFilesWidget> {
                 itemCount: files.length,
                 itemBuilder: (context, index) {
                   final file = files[index];
-                  final mimeType = lookupMimeType(file.path!);
+                  final mimeType = lookupMimeType(file.path);
 
                   if (mimeType != null && mimeType.startsWith("image/")) {
                     return ListTile(
                       leading: Image.file(
-                        File(file.path!),
+                        File(file.path),
                         width: 50,
                         height: 50,
                         fit: BoxFit.cover,
@@ -787,4 +801,12 @@ String _formatFileSize(int bytes) {
   }
 
   return '${size.toStringAsFixed(size >= 10 || unitIndex == 0 ? 0 : 2)} ${units[unitIndex]}';
+}
+
+class SendFile {
+  final String name;
+  final String path;
+  final int size;
+
+  SendFile({required this.name, required this.path, required this.size});
 }
